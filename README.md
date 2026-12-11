@@ -72,7 +72,7 @@ RB=./Rhubarb-Lip-Sync-1.14.0-Linux/rhubarb   # 받은 파일 경로
 # 1) 마스터 클립 + 오디오 + 프레임
 ffmpeg -i master.mp4 -c:v libx264 -crf 16 -pix_fmt yuv420p -r 30 -c:a aac -b:a 192k src/master.mp4
 ffmpeg -i src/master.mp4 -vn -ac 1 -ar 48000 -c:a pcm_s16le src/audio.wav
-ffmpeg -i src/master.mp4 -vsync 0 frames_src/%04d.png
+ffmpeg -i src/master.mp4 -fps_mode passthrough frames_src/%04d.png
 
 # 2) 한국어 입모양 큐 — 반드시 -r phonetic
 $RB -r phonetic --exportFormat json -o out/cues.json src/audio.wav
@@ -90,6 +90,7 @@ python3 make_contact_sheet.py --out contact_sheet.png --font /경로/NotoSansKR-
 ```
 
 - **`-r phonetic`이 핵심입니다.** 기본 인식기(`pocketSphinx`)는 영어 전용이라 한국어에서 큐가 엉망이 됩니다.
+- 프레임 추출은 **`-fps_mode passthrough`** 입니다(구 `-vsync 0`). `-vsync` 는 ffmpeg 7+ 에서 deprecated 이고 최신 빌드(9.x)에서는 제거되어 `Unrecognized option 'vsync'` 로 죽습니다 — 그대로 쓰면 프레임이 늘거나 줄어 **립싱크가 밀립니다**.
 - 큐 8종: **X**(휴지) **A**(닫힘) **B**(살짝 벌림) **C**(벌림) **D**(크게 벌림) **E**(오므림) **F**(우/오) + G·H.
 - `render_pilot.py`의 `SHOTS`(샷별 입 좌표·지우개 사각형)는 **편마다 다시 재야 합니다.** 상세: **[`cheose-lipsync/README.md`](cheose-lipsync/README.md)**
 
@@ -128,6 +129,18 @@ python3 motion_fx.py selftest
 | `vertical_pack.sh` | xbr 배율이 자동(320→1080이면 xbr4)이라 3배 고정 불가 | `--xbr-n` 옵션 추가 |
 | `qc_check.py` | `cropdetect`가 결과를 못 내면 "검은 바 없음"을 **PASS로 통과**시킴(검사를 못 했는데 통과) | `[FAIL] 검은 바 자동검출 실패 (수동 확인 필요)`로 보고, 요약에 "자동검출 불가 항목 포함" 표시. JSON에 `crop_detected` 추가 |
 | `vertical_pack.sh` | `--no-crop --up xbr`(=`--xbr-n` 없음)에서 원본 폭이 작으면 `xbr=4`로도 1080에 못 미쳐 **`flags=xbr` 이라는 없는 옵션으로 떨어져 렌더 실패**(240x180 실측) | 입력 폭을 ffprobe로 읽고(없으면 ffmpeg 헤더 파싱) 정수배를 계산, 4배로도 부족하면 `xbr=4 + scale flags=neighbor`. `--xbr-n` 은 2·3·4만 허용 |
+
+---
+
+## 이 버전에서 고친 버그 (2026-12-12 — CLI 정합성)
+
+| 파일 | 증상 | 조치 |
+|---|---|---|
+| `motion_fx.py` | README·도움말이 안내하는 `measure --window` 가 CLI 에 없어 **`exit 2 (unrecognized arguments: --window)`**. 안내를 그대로 따라가면 명령이 죽는다 | `measure --window START END` 추가(구간만 측정). 시작<끝·영상 길이 초과를 측정 전에 막고, `--json` 에도 `window` 반영. 읽을 수 없는 영상은 `[measure] 영상을 읽을 수 없습니다` 로 안내 |
+| `make_contact_sheet.py` | `--font` 를 빼거나 경로가 틀리면 **`AttributeError: 'NoneType' object has no attribute 'read'` 로 사망**. 폰트 자동 탐색 코드가 `return` 뒤(죽은 코드)에 있어 흔한 위치의 한글 폰트를 결코 찾지 못했다 | `resolve_font`/`font_at` 재작성 — 없는 경로·폰트 아닌 파일·미지정 모두 **크래시 없이 기본 폰트로 대체**하고 `[font]`/`[warn]` 을 한 번만 남긴다. `--font` 는 정본 검수에서 필수(README 명시) |
+| `README.md` · `cheose-lipsync/README.md` | 처세 프레임 추출이 `-vsync 0` — **ffmpeg 9.x 에서 `Unrecognized option 'vsync'` 로 사망**(프레임 0장), 7+ 는 deprecated | `-fps_mode passthrough` 로 교체(3초 30fps → 90프레임 실측). 왜 바꿔야 하는지 README 에 한 줄씩 남김 |
+
+테스트: `bash tests/test_bugfixes.sh` (2026-11-19 버그 8건) · `bash tests/test_cli_fixes.sh` (2026-12-12 패치 15건)
 
 ---
 

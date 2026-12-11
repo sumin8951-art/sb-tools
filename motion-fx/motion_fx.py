@@ -28,8 +28,8 @@ GPU·Node·유료 구독 없음. 필요한 것은 FFmpeg(x264) + ffprobe(선택)
   # 3) 이미 렌더된 영상 위에 파츠만 얹기 (오디오 원본 유지)
   python3 motion_fx.py overlay base.mp4 parts.json out.mp4
 
-  # 4) 떨림·포맷 자동 측정 / 자체 시험
-  python3 motion_fx.py measure out.mp4
+  # 4) 떨림·포맷 자동 측정 / 자체 시험 (--window 는 연출 없는 구간만)
+  python3 motion_fx.py measure out.mp4 --window 2.0 3.3
   python3 motion_fx.py selftest
 
 ────────────────────────────────────────────────────────────────────
@@ -760,13 +760,32 @@ def _motion_stats(steps, cut_set=None, cut_thresh=5.0):
             "jitter": round(jit, 3), "cut_frames": len(cuts)}
 
 
+def parse_window(v, duration=None):
+    """--window START END → (t0, t1). 값 검증까지 여기서 한다(측정 전에 조용히 틀린 값을 막는다)."""
+    if v is None:
+        return None
+    try:
+        a, b = (float(x) for x in v)
+    except (TypeError, ValueError):
+        raise SystemExit("[window] --window 는 초 단위 두 값입니다: --window 2.0 3.3")
+    if a < 0 or b <= a:
+        raise SystemExit(f"[window] 시작 < 끝 이어야 합니다(0 이상): --window {a:g} {b:g}")
+    if duration and a >= duration:
+        raise SystemExit(f"[window] 시작 {a:g}s 가 영상 길이({duration:g}s)를 넘습니다")
+    return (a, b)
+
+
 def measure(path, ffmpeg="ffmpeg", max_frames=400, quiet=False, window=None):
     """포맷 + 프레임 간 이동/떨림 측정. 떨림 판정 기준: 0.2px 미만.
 
     window=(t0, t1) 을 주면 그 구간만 본다(예: 셰이크가 없는 구간만 검사).
+    CLI: measure out.mp4 --window 2.0 3.3
     """
     info = probe_media(path, ffmpeg=ffmpeg)
+    if not info.get("width") or not info.get("height"):
+        raise SystemExit(f"[measure] 영상을 읽을 수 없습니다(경로·용량·코덱 확인): {path}")
     fps = info["fps"] or 30.0
+    window = parse_window(window, info.get("duration"))
     prof_x, prof_y, thumbs = [], [], []
     for img in _frames_from(path, (info["width"], info["height"]), ffmpeg=ffmpeg, limit=max_frames):
         prof_x.append(_gray_profile(img, 0))
@@ -1023,6 +1042,8 @@ def main(argv=None):
     p = sub.add_parser("measure", help="포맷 + 프레임 이동/떨림 측정")
     p.add_argument("path")
     p.add_argument("--json", action="store_true")
+    p.add_argument("--window", nargs=2, type=float, metavar=("START", "END"),
+                   help="이 구간(초)만 측정 — 셰이크·파츠·컷이 없는 구간을 지정하면 판정이 깔끔하다")
     common(p)
 
     p = sub.add_parser("selftest", help="합성 소재로 전 기능 자체 시험")
@@ -1050,7 +1071,8 @@ def main(argv=None):
         overlay_video(a.src, a.parts, a.out, ffmpeg=a.ffmpeg, ffprobe=a.ffprobe,
                       crf=a.crf, size=a.size, fps=a.fps)
     elif a.cmd == "measure":
-        res = measure(a.path, ffmpeg=a.ffmpeg, quiet=a.json)
+        window = parse_window(a.window)
+        res = measure(a.path, ffmpeg=a.ffmpeg, quiet=a.json, window=window)
         if a.json:
             print(json.dumps(res, ensure_ascii=False, indent=1))
         return 0 if res["jitter_ok"] else 1

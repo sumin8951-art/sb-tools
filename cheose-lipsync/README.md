@@ -65,7 +65,7 @@ RB=./Rhubarb-Lip-Sync-1.14.0-Linux/rhubarb
 # 1) 마스터 클립(정확 컷) + 오디오 + 프레임
 $FF -ss 17.9 -t 10.8 -i master.mp4 -c:v libx264 -crf 16 -pix_fmt yuv420p -r 30 -c:a aac -b:a 192k src/p1_master.mp4
 $FF -i src/p1_master.mp4 -vn -ac 1 -ar 48000 -c:a pcm_s16le src/p1_audio.wav
-$FF -i src/p1_master.mp4 -vsync 0 frames_src/%04d.png
+$FF -i src/p1_master.mp4 -fps_mode passthrough frames_src/%04d.png
 
 # 2) 한국어 입모양 큐  ← -r phonetic 필수
 $RB -r phonetic --exportFormat json -o out/p1_cues.json src/p1_audio.wav
@@ -84,7 +84,13 @@ python3 make_contact_sheet.py --cues out/p1_cues.json --frames frames_out \
 ```
 
 `make_contact_sheet.py` 옵션: `--cues` `--frames` `--audio` `--out` `--font` `--fps` `--dur`.
-폰트를 지정하지 않으면 흔한 위치(`./fonts`, `assets`, `C:/Windows/Fonts` 등)에서 한글 폰트를 찾고, 없으면 기본 폰트로 그립니다(한글이 □로 보이면 `--font`를 주세요).
+`--font` 는 **정본 검수에서 필수**로 둡니다(팀 규칙 — 컨택트시트 글자가 □로 나오면 검수 자체가 무의미해집니다).
+코드는 안전망으로, `--font` 를 빼거나 경로가 틀리면 죽지 않고 흔한 위치(`./fonts`, `~/.fonts`, `C:/Windows/Fonts` 등)에서
+한글 폰트를 찾고, 없으면 기본 폰트로 그리며 `[warn]` 을 남깁니다.
+
+> **프레임 추출은 `-fps_mode passthrough`** 입니다(구 `-vsync 0`). `-vsync` 는 ffmpeg 7+ 에서 deprecated 이고
+> 최신 빌드(ffmpeg 9.x)에서는 **아예 제거되어 `Unrecognized option 'vsync'` 로 사망**합니다(2026-12-12 실측).
+> 프레임이 늘거나 줄면 립싱크가 밀립니다 — 큐는 초 단위라 프레임 수가 틀리면 전체가 어긋납니다.
 
 ## 편마다 바꿔야 하는 것 — `render_pilot.py`의 `SHOTS`
 

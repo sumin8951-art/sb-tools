@@ -8,20 +8,21 @@ import wave
 from PIL import Image, ImageDraw, ImageFont
 
 
-def resolve_font(path):
-    """--font 로 준 경로 → 없으면 흔한 위치에서 한국어 폰트 찾기 → 없으면 PIL 기본
-    (한국어가 □로 나오면 폰트 문제이니 --font 로 굵은 한글 폰트를 지정하세요)"""
-    if path and os.path.exists(path):
-        return path
+_warned_fonts = set()
 
 
-def font_at(path, size):
+def _default_font(size):
+    """PIL 기본 폰트. Pillow 10.1+ 는 크기 지정, 그 이전에는 크기 없이."""
     try:
-        return ImageFont.truetype(path, size)
-    except OSError:
-        print(f'[warn] 폰트를 열 수 없습니다: {path} → 기본 폰트로 대체(한글이 □로 나옴)')
         return ImageFont.load_default(size)
+    except TypeError:
+        return ImageFont.load_default()
+
+
+def find_font_on_system():
+    """흔한 위치에서 한국어 폰트를 찾는다. 없으면 None."""
     for d in ('./fonts', 'assets', os.path.expanduser('~/.fonts'),
+              os.path.expanduser('~/.local/share/fonts'),
               '/usr/share/fonts/truetype/noto', '/usr/share/fonts/opentype/noto',
               '/Library/Fonts', 'C:/Windows/Fonts'):
         for n in ('NotoSansKR-Bold.ttf', 'NotoSansKR-Regular.ttf', 'Pretendard-Bold.otf',
@@ -29,7 +30,41 @@ def font_at(path, size):
             p = os.path.join(d, n)
             if os.path.exists(p):
                 return p
-    return path
+    return None
+
+
+def resolve_font(path):
+    """--font 로 준 경로 → 없으면 흔한 위치에서 한국어 폰트 찾기 → 없으면 None(기본 폰트).
+
+    (한국어가 □로 나오면 폰트 문제이니 --font 로 굵은 한글 폰트를 지정하세요)
+    """
+    if path and os.path.exists(path):
+        return path
+    if path:
+        print(f'[warn] --font 경로가 없습니다: {path} → 자동 탐색으로 넘어갑니다')
+    found = find_font_on_system()
+    if found:
+        if not path:
+            print(f'[font] 한글 폰트 자동 선택: {found} (다른 폰트를 쓰려면 --font 로 지정)')
+        return found
+    print('[warn] 한글 폰트를 찾지 못했습니다 → 기본 폰트로 그립니다(한글이 □로 보입니다).')
+    print('       --font /경로/NotoSansKR-Bold.ttf 처럼 한글 폰트를 지정하세요.')
+    return None
+
+
+def font_at(path, size):
+    """폰트 하나 열기. 경로가 없거나 열 수 없으면 죽지 않고 기본 폰트로 대체한다."""
+    if not path:
+        return _default_font(size)
+    try:
+        return ImageFont.truetype(path, size)
+    except (OSError, TypeError):
+        if path not in _warned_fonts:
+            _warned_fonts.add(path)
+            print(f'[warn] 폰트를 열 수 없습니다: {path} → 기본 폰트로 대체(한글이 □로 나옴)')
+        return _default_font(size)
+
+
 SHOT_NAMES = {'A': '역지미소', 'B': '1초침묵', 'C': '카운트다운', 'D': '되묻기'}
 SHAPE_KO = {'X': '휴지', 'A': '닫힘', 'B': '살짝벌림', 'C': '벌림', 'D': '크게벌림', 'E': '오므림', 'F': '우/오'}
 
@@ -54,7 +89,8 @@ def main():
     ap.add_argument('--frames', default='frames_out', help='립싱크 렌더된 프레임 폴더')
     ap.add_argument('--audio', default='src/p1_audio.wav', help='파형용 오디오(wav)')
     ap.add_argument('--out', default='contact_sheet.png', help='저장할 PNG 경로')
-    ap.add_argument('--font', default=os.environ.get('FONT', ''), help='한국어 폰트 경로')
+    ap.add_argument('--font', default=os.environ.get('FONT', ''),
+                    help='한국어 폰트 경로(권장·정본 검수는 필수). 미지정 시 흔한 위치에서 자동 탐색')
     ap.add_argument('--fps', type=int, default=30)
     ap.add_argument('--dur', type=float, default=10.80, help='클립 길이(초)')
     a = ap.parse_args()
