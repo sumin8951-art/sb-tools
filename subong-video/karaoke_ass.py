@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-whisper word-timestamps(JSON) -> ASS karaoke subtitle (word-level highlight).
+whisper word-timestamps(JSON) -> ASS karaoke subtitle (per-character highlight).
 
 지원 입력:
   - faster-whisper / openai-whisper JSON: {"segments":[{"words":[{"word","start","end"}], ...}]}
@@ -90,18 +90,23 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         start, end = line[0]["s"], line[-1]["e"]
         if end - start < 0.20:          # 너무 짧은 줄은 최소 노출시간 확보
             end = start + 0.20
-        # \k 는 centisecond 단위, 줄 시작 기준 누적. 단어 사이 공백은 앞 단어에 흡수.
+        # \k 는 centisecond 단위, 줄 시작 기준 누적. 단어 시작~끝 구간을 글자 수로 균등 분할해 글자마다 \k 적용.
         parts, prev_end = [], start
         for i, w in enumerate(line):
+            chars = list(w["w"])
+            n = max(1, len(chars))
             w_start = max(prev_end, w["s"])       # 겹침/역행 방지
-            w_end = max(w_start + 0.02, w["e"])
-            cs = max(1, int(round((w_end - w_start) * 100)))
+            w_end = max(w_start + 0.01 * n, w["e"])
+            cs = max(n, int(round((w_end - w_start) * 100)))
             gap = max(0, int(round((w_start - prev_end) * 100)))
             if gap:
                 parts.append(f"{{\\k{gap}}}")     # 묵음 구간
-            parts.append(f"{{\\k{cs}}}{w['w']}")
+            base, rem = divmod(cs, n)
+            for j, ch in enumerate(chars):
+                c_cs = base + (1 if j < rem else 0)
+                parts.append(f"{{\\k{c_cs}}}{ch}")
             parts.append(" " if i < len(line) - 1 else "")
-            prev_end = w_end
+            prev_end = w_start + cs / 100.0
         text = "".join(parts)
         out.append(f"Dialogue: 0,{ass_time(start)},{ass_time(end)},Karaoke,,0,0,0,,"
                    f"{pop if args.pop else ''}{text}\n")
