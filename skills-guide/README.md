@@ -59,7 +59,7 @@ missing optional: external:parakeet, external:whisper
 ```
 
 - **필수 기능 0개 누락.** `external:parakeet`·`external:whisper`는 **자동 받아쓰기(ASR)** 전용 선택 기능이다. 없으면 `--transcribe` 대신 **자막 텍스트(cues/words 파일)를 직접 넘긴다** — 우리 파이프라인은 이미 대본·타임코드가 있으므로 영향 없음.
-- doctor 마지막 줄 `fonts: 'DejaVu Sans' missing` 경고는 기본 폰트 얘기다. 한국어 자막은 `--fonts` 로 작업폴더 폰트(Black Han Sans 등)를 지정해 렌더한다.
+- doctor 마지막 줄 `fonts: 'DejaVu Sans' missing` 경고는 기본 폰트 얘기다. 한국어 자막은 `--fonts-dir ./fonts` 로 작업폴더 폰트(Black Han Sans 등)를 지정해 렌더한다.
 - `npm i`·`pip install`·API 키 **없음**. ffmpeg + python3 표준 라이브러리만 쓴다. 네트워크 업로드도 없다(로컬 처리).
 
 ### 2-3. 부서별 호출 예시 (실측 통과한 명령)
@@ -70,7 +70,7 @@ missing optional: external:parakeet, external:whisper
 | 납품 규격 검사 | `python3 scripts/check.py out.mp4 --platform shorts` (FAIL 있으면 **exit 1**) |
 | 무음 컷 후보 | `python3 scripts/silence.py out.mp4 --threshold -35 --list` |
 | 9:16 크롭·패딩 | `python3 scripts/fit.py raw.mp4 --aspect 9:16 --fit crop -o out.mp4` |
-| 자막 번인(단어 하이라이트) | `python3 scripts/caption.py out.mp4 --text cues.txt --animate pop --karaoke --karaoke-style word --fonts ./fonts` |
+| 자막 번인(단어 하이라이트) | `python3 scripts/caption.py out.mp4 --text cues.txt --lang ko --font "Black Han Sans" --fonts-dir ./fonts --animate pop --karaoke --karaoke-style word` |
 | 음량 정규화(-14 LUFS) | `python3 scripts/loudness.py out.mp4 -I -14 --tp -1` |
 | 음량 **측정만** | `python3 scripts/loudness.py out.mp4 --measure-only` |
 | 컨택트 시트(검수용) | `python3 scripts/look.py out.mp4 -o sheet.jpg --safe shorts` |
@@ -78,6 +78,7 @@ missing optional: external:parakeet, external:whisper
 
 > ⚠️ **`loudness.py`는 기본 동작이 정규화 파일 생성**이다(`--measure-only` 없이 돌리면 `*_loudnorm.mp4`가 생긴다). 검수 중 음량만 볼 때는 반드시 `--measure-only`.
 > ⚠️ **원본 보호**: 출력 경로가 입력과 같으면 도구가 거부한다. 기존 출력을 갈아엎을 때만 `--overwrite`.
+> ⚠️ **자막 폰트**: `--font "Black Han Sans" --fonts-dir <폰트폴더>` 로 넘기면 한국어가 정상 번인된다(4초 테스트 프레임 확인). 다만 도구가 "does not cover Korean" 경고를 띄우는 경우가 있다 — 실제 렌더는 폰트커버리지 폴백으로 정상이고, 폰트 이름이 확실치 않으면 `fc-scan --format "%{family}" 폰트파일.ttf` 로 패밀리명을 확인한 뒤 넘긴다. 시스템 폰트는 `Noto Sans CJK KR` 도 바로 된다.
 
 ---
 
@@ -147,6 +148,7 @@ check.py --platform shorts
 look.py --safe shorts → contact sheet 12 frames(every 2.27s) + 세이프존 음영 생성 확인
 scenes.py → 2 scenes, 5 audio peaks
 loudness.py --measure-only → -14.1 LUFS, TP -2.2 dBTP, LRA 2.7 LU
+caption.py(4초 테스트 컷) → "말로만 통과 금지 / 실측 JSON으로 판정합니다" 한국어 번인 + pop·karaoke(단어 하이라이트) 프레임 확인
 doctor → 94 capabilities, required missing 0
 ```
 
