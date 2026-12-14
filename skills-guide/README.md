@@ -14,7 +14,7 @@
 | 순서 | 부서 | 담당 | 스킬 | 저장소 | 라이선스 | 우리 팀에서의 역할 |
 |---|---|---|---|---|---|---|
 | 1차 | 제작 | 팅사원 · 탱사원 | **ffmpeg-skill** | https://github.com/kajisho5/ffmpeg-skill | MIT | 영상 실측(`probe`) → 편집(`cut`·`silence`·`fit`·`caption`) → 자동 검증(`check`·`look`) 루프 |
-| 1차 | 제작 | 팅사원 · 탱사원 | **card-news-harness** | https://github.com/greeun/card-news-harness | MIT (표기 없음, 공개 저장소) | 한국어 4:5 카드뉴스 — **8종 아키타입 템플릿 · 타이포 규격 · 평가 루브릭** 채택 (PNG 렌더는 §5) |
+| 1차 | 제작 | 팅사원 · 탱사원 | **card-news-harness** | https://github.com/greeun/card-news-harness | ⚠️ LICENSE 파일 없음(공개 저장소) | 한국어 4:5 카드뉴스 — **8종 아키타입 템플릿 · 타이포 규격 · 평가 루브릭** 채택 (PNG 렌더는 §5) |
 | 1차 | 검수 | 뮤팀장 · 뮤지사원 · 쟈부장 | **ffmpeg-skill** (`probe`/`check`/`look`) | 〃 | MIT | "말로만 통과" 금지 — 실측 JSON + 컨택트 시트 제출 없으면 통과 불가 |
 | 1차(보류) | 제작 | 팅사원 · 탱사원 | remotion-ffmpeg-skill | https://github.com/kajisho5/remotion-ffmpeg-skill | MIT | 2D 모션 훅. **Node·Remotion 필요 → 현재 환경 미적용**(§6) |
 | 2차 | 기획 | 에대리 | youtube-skills | https://github.com/sergebulaev/youtube-skills | MIT | 첫 3초 훅·루프, 고CTR 제목 A/B, 설명란 150자 훅 |
@@ -24,6 +24,7 @@
 | 2차 | 리서치 | 큐사원 · 스타큐 | marketingskills | https://github.com/coreyhaines31/marketingskills | MIT | 전환 카피·CRO·SEO |
 
 > 2차 4종(기획·리서치)의 설치는 해당 부서 착수 시점에 이 문서에 이어 붙인다. 이번 문서의 실행 검증은 **1차만** 실측했다.
+> **라이선스 주의**: `card-news-harness`는 LICENSE 파일이 없는 공개 저장소다(MIT 표기 없음). 템플릿·루브릭을 **내부 제작 기준으로 참조**하는 것은 문제 없으나, 파일을 그대로 배포물에 넣거나 재배포할 때는 원작자 허락을 먼저 받는다. 나머지 6종은 MIT.
 
 ---
 
@@ -133,7 +134,7 @@ missing optional: external:parakeet, external:whisper
 
 ## 6. 이번 1차 실측 검증 로그 (2026-12-15 05:12~05:15 KST)
 
-검증 대상: `subong15_work/ref/subong15_v2.mp4` (수봉 15탄 확정본 계열, 27.3초)
+검증 대상: `subong15_work/ref/subong15_v2.mp4` (수봉 15탄 참조본, 27.3초)
 
 ```
 probe.py  → 1080×1920, 9:16, 60fps, VFR false, h264 High, yuv420p, aac 2ch 48kHz, 19.9MB
