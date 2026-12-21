@@ -1,0 +1,4 @@
+upstream: https://github.com/RyanPersson/pixeldif
+commit: 506b5ce30ef6539f01762d17162274b9239a85f6 (main, 2026-10-24)
+license: MIT (see LICENSE in this folder)
+vendored: src/pixeldif/ verbatim + __main__.py added so 'python -m pixeldif' works

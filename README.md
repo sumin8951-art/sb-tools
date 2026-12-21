@@ -20,6 +20,7 @@ cd sb-tools
 | `subong-video/` | 수봉TV 파이프라인 — 검은 바 크롭 → 픽셀아트 업스케일 → 9:16 합성 → 한국어 워드 하이라이트 자막 / 자동 QC | 에대리 |
 | `cheose-lipsync/` | 처세의 정석 파이프라인 — Rhubarb 한국어 자동 립싱크(입모양 재드로잉) / 컨택트시트 검수 | 팅사원 |
 | `motion-fx/` | 2D 모션 프리셋 — 슈퍼샘플 켄번즈(줌·팬) / 임팩트 셰이크 / 눈깜박임·식은땀·느낌표 파츠 오버레이 / 모션 검수 | 팅사원·에대리 |
+| `qc-consecutive/` | **연속 프레임 차등 게이트**(2026-12-21) — `pixeldif`(MIT) 벤더링 + cv2 480폭 프레임 래퍼(`--band y:h`)로 직전 정본 대비 신규 팝·중복·카메라점프만 판정. 처세=`cheose`(신규 pops 0), 수봉TV=`subong`(`20:860` 밴드, capture_checks). ffmpeg·ffprobe 불필요, Python 3.12+ | 에과장·뮤팀장·뮤대리 |
 | `REPORT.md` | 툴 선정 근거와 실측 수치(벤치마크 요약). 왜 이 도구인지 확인할 때 | 전원 |
 | `skills-guide/` | **부서별 검증 스킬 적용 가이드**(2026-12-15 대표 승인) — 1차 제작·검수부 `ffmpeg-skill`·`card-news-harness` 설치·호출, 고정 규격 매핑, 검수 `probe`/`check` 통과 기준 | 전원 |
 
@@ -32,8 +33,8 @@ cd sb-tools
 | 항목 | 요구 | 확인 명령 |
 |---|---|---|
 | **FFmpeg 7+** | libass 포함(`ass` 필터), `xbr`·`hqx`·`cropdetect`·`scdet` 필터 필요 | `ffmpeg -filters \| grep -Ew "ass\|xbr\|hqx\|cropdetect\|scdet"` |
-| **ffprobe** | `qc_check.py` 사용 시 (ffmpeg와 같은 폴더에 있으면 자동 인식) | `ffprobe -version` |
-| **python3** | 3.10 이상. `qc_check.py`는 표준 라이브러리만 사용 | `python3 -V` |
+| **ffprobe** | `qc_check.py` 사용 시 (ffmpeg와 같은 폴더에 있으면 자동 인식). 없으면 `ffmpeg -i` 출력으로 폴백 | `ffprobe -version` |
+| **python3** | 3.10 이상. `qc_check.py`는 표준 라이브러리만 사용. `qc-consecutive/`(pixeldif 게이트)는 **3.12+ · numpy·cv2·pillow·matplotlib** (ffmpeg/ffprobe 없이 동작) | `python3 -V` |
 | **Rhubarb Lip Sync v1.14.0** | 처세 립싱크 전용 (MIT). 저장소에는 용량(87MB) 때문에 **바이너리를 넣지 않았습니다** — 아래 링크에서 받으세요 | `rhubarb --version` |
 | Python 패키지 | `cheose-lipsync`와 `motion-fx`는 Pillow 필요: `pip install pillow` (`make_contact_sheet.py`는 numpy도) | — |
 | 한국어 폰트 | Noto Sans KR / Pretendard 등. `--fonts`로 폴더 지정 | — |

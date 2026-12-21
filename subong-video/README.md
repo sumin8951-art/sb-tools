@@ -6,7 +6,8 @@
 ## 요구 사항
 - **FFmpeg 7 이상** 권장 (8.x 확인). libass 필수(자막), `xbr`/`hqx`/`cropdetect`/`scdet`/`zoompan` 내장 필터 사용.
   - 확인: `ffmpeg -filters | grep -Ew "ass|xbr|hqx|cropdetect|scdet|zoompan"`
-- **ffprobe** (`qc_check.py` 사용 시)
+  - `qc_check.py` 는 **ffmpeg 4.2.2 호환**(2026-12-21): `scdet`(4.4+) 가 없으면 `select='gt(scene,T)'+showinfo` 폴백, 그것도 없으면 cv2 차분으로 컷을 찾는다. `scdet` 는 ffmpeg 7+ 에서만 쓴다.
+- **ffprobe** (`qc_check.py` 사용 시; 없으면 `ffmpeg -i` 출력으로 자동 폴백)
 - 한국어 폰트 (예: Noto Sans KR, Pretendard). 자막 굴 때 `--fonts` 로 폰트 폴더를 지정.
   - ⚠ 폰트 파일의 내부 패밀리명이 실제 이름과 다르면(예: `NotoSansKR-Black.ttf` 의 패밀리명이 "Noto Sans KR Thin") libass가 엉뚱한 굵기로 그린다. 폰트 이름을 먼저 확인하고, 애매하면 패밀리명을 직접 정한 사본을 만들어 쓸 것.
 - GPU 불필요. Node/Python 패키지 설치 불필요(qc_check는 표준 라이브러리만 사용).
@@ -53,6 +54,7 @@ ffmpeg -i in.mp4 -vf "ass=subs.ass:fontsdir=/path/to/fonts" -c:v libx264 -crf 18
 python3 qc_check.py out.mp4 --ffprobe /path/to/ffprobe --ffmpeg /path/to/ffmpeg
 ```
 판정 항목: 720p+, 9:16, 30fps+, 검은 바 여백<2%, 최대 컷 간격 ≤5초, 음량 -14 LUFS ±3.
+컷 검출 방법은 출력의 `컷 타임(방법)`(JSON `cuts_method`)에 찍힌다: `scdet`(ffmpeg 4.4+) → `select-scene`(4.2.2 폴백) → `cv2-diff`(최후). 규격 판독은 JSON `probe_method` 에 `ffprobe` / `ffmpeg-i` 로 기록.
 주의 ①: 검은 바 판정은 어두운 배경 디자인에서 오탐할 수 있음 → FAIL이면 눈으로 확인.
 주의 ②: `cropdetect`가 아무 결과도 못 내면 **검사를 못 한 것**이므로
 `[FAIL] 검은 바 자동검출 실패 (수동 확인 필요)` 로 보고한다(PASS로 흘리지 않는다). 요약에도 "자동검출 불가 항목 포함"이 붙는다.
